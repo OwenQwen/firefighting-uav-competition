@@ -1,0 +1,29 @@
+# ROS
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Runtime / temporary
+*.log
+*.tmp
+*.bag
+*.db3
+
+# Secrets / credentials
+.env
+*.key
+*.pem
+credentials*
+token*

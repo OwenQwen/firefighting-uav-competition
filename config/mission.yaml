@@ -1,0 +1,89 @@
+motion:
+  xy_speed: 0.4
+  z_speed: 0.10
+  xy_accel: 0.15
+  z_accel: 0.10
+
+  xy_tolerance: 0.12
+  z_tolerance: 0.08
+  stable_time: 1.0
+
+waypoints:
+
+  - name: TAKEOFF
+    x: 0.00
+    y: 0.00
+    z: 0.50
+    dwell: 1.0
+
+  - name: P1_CORRIDOR
+    x: 0.00
+    y: -2.10
+    z: 0.50
+    dwell: 0.5
+
+  - name: P2_CENTER
+    x: 1.40
+    y: -2.10
+    z: 0.50
+    dwell: 0.5
+
+  - name: P3_DANGER_CHECK
+    x: 1.40
+    y: -0.40
+    z: 0.50
+    dwell: 0.5
+
+  - name: P4_BACK_CENTER
+    x: 1.40
+    y: -2.10
+    z: 0.50
+    dwell: 0.5
+
+  - name: P5_TASK_POINT_START
+    x: 2.70
+    y: -2.10
+    z: 0.50
+    dwell: 1.0
+
+  - name: P6_TASK_POINT1
+    x: 2.70
+    y: -1.80
+    z: 0.50
+    dwell: 1.0
+
+  - name: P7_TASK_POINT2
+    x: 2.70
+    y: -1.00
+    z: 0.50
+    dwell: 1.0
+
+  - name: P8_TASK_POINT3
+    x: 2.70
+    y: -2.70
+    z: 0.50
+    dwell: 1.0
+
+  - name: R1_READY
+    x: 2.70
+    y: -2.10
+    z: 0.50
+    dwell: 0.5
+
+  - name: R2_CORRIDOR
+    x: 0.00
+    y: -2.10
+    z: 0.50
+    dwell: 0.5
+
+  - name: R3_HOME_APPROACH
+    x: 0.10
+    y: -0.10
+    z: 0.50
+    dwell: 0.5
+
+  - name: HOME_HOVER
+    x: 0.00
+    y: 0.00
+    z: 0.50
+    dwell: 1.5

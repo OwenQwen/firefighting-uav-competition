@@ -1,0 +1,623 @@
+diff --git a/src/planner/bspline_opt/package.xml b/src/planner/bspline_opt/package.xml
+index f6b0efa..27dde2b 100755
+--- a/src/planner/bspline_opt/package.xml
++++ b/src/planner/bspline_opt/package.xml
+@@ -18,9 +18,9 @@
+   <depend>plan_env</depend> 
+   <depend>traj_utils</depend> 
+   <depend>path_searching</depend> 
+-  <depend>PCL</depend> 
++  <depend>libpcl-all-dev</depend> 
+   <depend>pcl_conversions</depend> 
+-  <depend>Eigen3</depend> 
++  <depend>eigen</depend> 
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/planner/drone_detect/include/drone_detect/drone_detector.h b/src/planner/drone_detect/include/drone_detect/drone_detector.h
+index 512e1c6..ee8d239 100755
+--- a/src/planner/drone_detect/include/drone_detect/drone_detector.h
++++ b/src/planner/drone_detect/include/drone_detect/drone_detector.h
+@@ -23,7 +23,7 @@
+ #include <opencv2/highgui/highgui.hpp>
+ #include <opencv2/opencv.hpp>
+ #include <opencv2/core/eigen.hpp>
+-#include <cv_bridge/cv_bridge.h>
++#include <cv_bridge/cv_bridge.hpp>
+ 
+ namespace detect
+ {
+diff --git a/src/planner/drone_detect/package.xml b/src/planner/drone_detect/package.xml
+index ad19edc..c3e11d8 100755
+--- a/src/planner/drone_detect/package.xml
++++ b/src/planner/drone_detect/package.xml
+@@ -15,9 +15,9 @@
+   <depend>geometry_msgs</depend>
+   <depend>std_srvs</depend>
+   <depend>cv_bridge</depend>
+-  <depend>Eigen3</depend>
+-  <depend>OpenCV</depend>
+-  <depend>Boost</depend>
++  <depend>eigen</depend>
++  <depend>libopencv-dev</depend>
++  <depend>boost</depend>
+   <depend>message_filters</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+diff --git a/src/planner/path_searching/package.xml b/src/planner/path_searching/package.xml
+index 6c3bfab..27f7f58 100755
+--- a/src/planner/path_searching/package.xml
++++ b/src/planner/path_searching/package.xml
+@@ -15,8 +15,8 @@
+   <depend>visualization_msgs</depend> 
+   <depend>nav_msgs</depend> 
+   <depend>cv_bridge</depend>  
+-  <depend>Eigen3</depend> 
+-  <depend>PCL</depend>  
++  <depend>eigen</depend> 
++  <depend>libpcl-all-dev</depend>  
+   <depend>pcl_conversions</depend>  
+   <depend>plan_env</depend>  
+ 
+diff --git a/src/planner/plan_env/include/plan_env/grid_map.h b/src/planner/plan_env/include/plan_env/grid_map.h
+index cd238a4..883277c 100755
+--- a/src/planner/plan_env/include/plan_env/grid_map.h
++++ b/src/planner/plan_env/include/plan_env/grid_map.h
+@@ -3,7 +3,7 @@
+ 
+ #include <Eigen/Eigen>
+ #include <Eigen/StdVector>
+-#include <cv_bridge/cv_bridge.h>
++#include <cv_bridge/cv_bridge.hpp>
+ #include <geometry_msgs/msg/pose_stamped.hpp>
+ #include <iostream>
+ #include <random>
+diff --git a/src/planner/plan_env/package.xml b/src/planner/plan_env/package.xml
+index c9894c7..47ff269 100755
+--- a/src/planner/plan_env/package.xml
++++ b/src/planner/plan_env/package.xml
+@@ -17,9 +17,9 @@
+   <depend>nav_msgs</depend> 
+   <depend>cv_bridge</depend> 
+   <depend>message_filters</depend> 
+-  <depend>OpenCV</depend> 
+-  <depend>Eigen3</depend> 
+-  <depend>PCL</depend> 
++  <depend>libopencv-dev</depend> 
++  <depend>eigen</depend> 
++  <depend>libpcl-all-dev</depend> 
+   <depend>pcl_conversions</depend> 
+ 
+   <test_depend>ament_lint_auto</test_depend>
+diff --git a/src/planner/plan_manage/launch/advanced_param.launch.py b/src/planner/plan_manage/launch/advanced_param.launch.py
+index 3f68e46..db554bc 100755
+--- a/src/planner/plan_manage/launch/advanced_param.launch.py
++++ b/src/planner/plan_manage/launch/advanced_param.launch.py
+@@ -147,7 +147,7 @@ def generate_launch_description():
+             {'grid_map/local_update_range_z': 4.5},
+             {'grid_map/obstacles_inflation': 0.099},
+             {'grid_map/local_map_margin': 10},
+-            {'grid_map/ground_height': -0.01},
++            {'grid_map/ground_height': -0.5},
+             # camera parameter
+             {'grid_map/cx': cx},
+             {'grid_map/cy': cy},
+diff --git a/src/planner/plan_manage/launch/default.rviz b/src/planner/plan_manage/launch/default.rviz
+index b97c31b..de52ddf 100755
+--- a/src/planner/plan_manage/launch/default.rviz
++++ b/src/planner/plan_manage/launch/default.rviz
+@@ -85,7 +85,7 @@ Panels:
+         - /drone201/Simulation1/robot1
+         - /drone201/Simulation1/depth1
+       Splitter Ratio: 0.5
+-    Tree Height: 1239
++    Tree Height: 707
+   - Class: rviz_common/Selection
+     Name: Selection
+   - Class: rviz_common/Tool Properties
+@@ -104,7 +104,7 @@ Panels:
+     Experimental: false
+     Name: Time
+     SyncMode: 0
+-    SyncSource: ""
++    SyncSource: map inflate
+ Visualization Manager:
+   Class: ""
+   Displays:
+@@ -153,7 +153,6 @@ Visualization Manager:
+       Topic:
+         Depth: 5
+         Durability Policy: Volatile
+-        Filter size: 10
+         History Policy: Keep Last
+         Reliability Policy: Reliable
+         Value: /map_generator/global_cloud
+@@ -194,7 +193,7 @@ Visualization Manager:
+               Enabled: true
+               Name: optimal_traj
+               Namespaces:
+-                {}
++                "": true
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+@@ -288,7 +287,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_0_grid/grid_map/occupancy_inflate
+@@ -303,7 +301,7 @@ Visualization Manager:
+               Enabled: true
+               Name: robot
+               Namespaces:
+-                {}
++                mesh: true
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+@@ -458,7 +456,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_1_grid/grid_map/occupancy_inflate
+@@ -628,7 +625,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_2_grid/grid_map/occupancy_inflate
+@@ -798,7 +794,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_3_grid/grid_map/occupancy_inflate
+@@ -968,7 +963,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_4_grid/grid_map/occupancy_inflate
+@@ -1138,7 +1132,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_2_grid/grid_map/occupancy_inflate
+@@ -1308,7 +1301,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_6_grid/grid_map/occupancy_inflate
+@@ -1478,7 +1470,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_7_grid/grid_map/occupancy_inflate
+@@ -1648,7 +1639,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_8_grid/grid_map/occupancy_inflate
+@@ -1818,7 +1808,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_9_grid/grid_map/occupancy_inflate
+@@ -1988,7 +1977,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_10_grid/grid_map/occupancy_inflate
+@@ -2158,7 +2146,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_11_grid/grid_map/occupancy_inflate
+@@ -2328,7 +2315,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_12_grid/grid_map/occupancy_inflate
+@@ -2498,7 +2484,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_13_grid/grid_map/occupancy_inflate
+@@ -2668,7 +2653,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_14_grid/grid_map/occupancy_inflate
+@@ -2838,7 +2822,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_15_grid/grid_map/occupancy_inflate
+@@ -3008,7 +2991,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_16_grid/grid_map/occupancy_inflate
+@@ -3178,7 +3160,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_17_grid/grid_map/occupancy_inflate
+@@ -3348,7 +3329,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_18_grid/grid_map/occupancy_inflate
+@@ -3518,7 +3498,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_19_grid/grid_map/occupancy_inflate
+@@ -3688,7 +3667,6 @@ Visualization Manager:
+               Topic:
+                 Depth: 5
+                 Durability Policy: Volatile
+-                Filter size: 10
+                 History Policy: Keep Last
+                 Reliability Policy: Reliable
+                 Value: /drone_20_grid/grid_map/occupancy_inflate
+@@ -3776,33 +3754,33 @@ Visualization Manager:
+   Views:
+     Current:
+       Class: rviz_default_plugins/Orbit
+-      Distance: 72.86026000976562
++      Distance: 37.92546844482422
+       Enable Stereo Rendering:
+         Stereo Eye Separation: 0.05999999865889549
+         Stereo Focal Distance: 1
+         Swap Stereo Eyes: false
+         Value: false
+       Focal Point:
+-        X: 0
+-        Y: 0
+-        Z: 0
++        X: -2.661536931991577
++        Y: 0.37399616837501526
++        Z: -1.538595199584961
+       Focal Shape Fixed Size: false
+       Focal Shape Size: 0.05000000074505806
+       Invert Z Axis: false
+       Name: Current View
+       Near Clip Distance: 0.009999999776482582
+-      Pitch: 1.5697963237762451
++      Pitch: 1.3897963762283325
+       Target Frame: <Fixed Frame>
+       Value: Orbit (rviz)
+-      Yaw: 3.1575729846954346
++      Yaw: 3.222574234008789
+     Saved: ~
+ Window Geometry:
+   Displays:
+-    collapsed: false
+-  Height: 1536
+-  Hide Left Dock: false
++    collapsed: true
++  Height: 749
++  Hide Left Dock: true
+   Hide Right Dock: false
+-  QMainWindow State: 000000ff00000000fd00000004000000000000031c00000562fc0200000032fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005c00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed0000023000000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073010000003d00000562000000c900fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a0064006500700074006800000002270000005c0000000000000000fb0000000a00640065007000740068000000024e000000640000000000000000fb0000000a00640065007000740068000000027b0000006e0000000000000000fb0000000a00640065007000740068000000052c0000006c0000000000000000fb0000000a006400650070007400680000000521000000770000000000000000fb0000000a006400650070007400680000000514000000840000000000000000fb0000000a006400650070007400680000000505000000930000000000000000fb0000000a0064006500700074006800000004f4000000a40000000000000000fb0000000a0064006500700074006800000004db000000bd0000000000000000fb0000000a006400650070007400680000000523000000750000000000000000fb0000000a006400650070007400680000000502000000960000000000000000fb0000000a006400650070007400680000000718000000d00000000000000000fb0000000a0064006500700074006800000006c90000011f0000000000000000fb0000000a006400650070007400680000000723000000c50000000000000000fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a0064006500700074006800000004bc000000dc0000000000000000fb0000000a00640065007000740068000000013c000000300000002800fffffffb0000000a006400650070007400680000000147000000320000002800fffffffb0000000a006400650070007400680000000153000000340000002800fffffffb0000000a006400650070007400680000000160000000390000002800fffffffb0000000a00640065007000740068000000016f000000380000002800fffffffb0000000a00640065007000740068000000017e0000003c0000002800fffffffb0000000a00640065007000740068000000018f0000003f0000002800fffffffb0000000a0064006500700074006800000001a2000000450000002800fffffffb0000000a0064006500700074006800000001b7000000470000002800fffffffb0000000a0064006500700074006800000004bc000000e30000002800fffffffb0000000a0064006500700074006800000004e5000000ba0000002800fffffffb0000000a0064006500700074006800000004fa000000a50000002800fffffffb0000000a00640065007000740068000000050e000000910000002800fffffffb0000000a006400650070007400680000000517000000880000002800fffffffb0000000a00640065007000740068000000052c000000730000002800fffffffb0000000a0064006500700074006800000005330000006c0000002800fffffffb0000000a0064006500700074006800000005340000006b0000002800fffffffb0000000a006400650070007400680000000547000000580000002800fffffffb0000000a0064006500700074006800000005450000005a0000002800fffffffb0000000a00640065007000740068000000054f000000500000002800fffffffb0000000a0064006500700074006800000005520000004d0000002800ffffff000000010000010f00000562fc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073010000003d00000562000000a400fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000009aa0000003efc0100000002fb0000000800540069006d00650100000000000009aa000002fb00fffffffb0000000800540069006d00650100000000000004500000000000000000000005730000056200000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
++  QMainWindow State: 000000ff00000000fd00000004000000000000031c00000351fc0200000032fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000005d00fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed0000023000000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c006100790073000000003f00000351000000cc00fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261fb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a0064006500700074006800000002270000005c0000001700fffffffb0000000a00640065007000740068000000024e000000640000001700fffffffb0000000a00640065007000740068000000027b0000006e0000001700fffffffb0000000a00640065007000740068000000052c0000006c0000001700fffffffb0000000a006400650070007400680000000521000000770000001700fffffffb0000000a006400650070007400680000000514000000840000001700fffffffb0000000a006400650070007400680000000505000000930000001700fffffffb0000000a0064006500700074006800000004f4000000a40000001700fffffffb0000000a0064006500700074006800000004db000000bd0000001700fffffffb0000000a006400650070007400680000000523000000750000001700fffffffb0000000a006400650070007400680000000502000000960000001700fffffffb0000000a006400650070007400680000000718000000d00000001700fffffffb0000000a0064006500700074006800000006c90000011f0000001700fffffffb0000000a006400650070007400680000000723000000c50000001700fffffffb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a0064006500700074006800000004bc000000dc0000001700fffffffb0000000a00640065007000740068000000013c000000300000000000000000fb0000000a006400650070007400680000000147000000320000000000000000fb0000000a006400650070007400680000000153000000340000000000000000fb0000000a006400650070007400680000000160000000390000000000000000fb0000000a00640065007000740068000000016f000000380000000000000000fb0000000a00640065007000740068000000017e0000003c0000000000000000fb0000000a00640065007000740068000000018f0000003f0000000000000000fb0000000a0064006500700074006800000001a2000000450000000000000000fb0000000a0064006500700074006800000001b7000000470000000000000000fb0000000a0064006500700074006800000004bc000000e30000000000000000fb0000000a0064006500700074006800000004e5000000ba0000000000000000fb0000000a0064006500700074006800000004fa000000a50000000000000000fb0000000a00640065007000740068000000050e000000910000000000000000fb0000000a006400650070007400680000000517000000880000000000000000fb0000000a00640065007000740068000000052c000000730000000000000000fb0000000a0064006500700074006800000005330000006c0000000000000000fb0000000a0064006500700074006800000005340000006b0000000000000000fb0000000a006400650070007400680000000547000000580000000000000000fb0000000a0064006500700074006800000005450000005a0000000000000000fb0000000a00640065007000740068000000054f000000500000000000000000fb0000000a0064006500700074006800000005520000004d0000000000000000000000010000010f0000024bfc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a00560069006500770073010000003f0000024b000000a900fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e100000197000000030000056e0000003efc0100000002fb0000000800540069006d006501000000000000056e0000026f00fffffffb0000000800540069006d00650100000000000004500000000000000000000004590000024b00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+   Selection:
+     collapsed: false
+   Time:
+@@ -3811,8 +3789,8 @@ Window Geometry:
+     collapsed: false
+   Views:
+     collapsed: false
+-  Width: 2474
+-  X: 86
+-  Y: 587
++  Width: 1390
++  X: 420
++  Y: 277
+   depth:
+     collapsed: false
+diff --git a/src/planner/plan_manage/launch/single_run_in_sim.launch.py b/src/planner/plan_manage/launch/single_run_in_sim.launch.py
+index 2e29d63..2b60421 100755
+--- a/src/planner/plan_manage/launch/single_run_in_sim.launch.py
++++ b/src/planner/plan_manage/launch/single_run_in_sim.launch.py
+@@ -114,7 +114,7 @@ def generate_launch_description():
+             'max_acc': str(6.0),
+             'planning_horizon': str(7.5),
+             'use_distinctive_trajs': 'True',
+-            'flight_type': str(2),
++            'flight_type': str(1),
+             'point_num': str(4),
+             'point0_x': str(15.0),
+             'point0_y': str(0.0),
+diff --git a/src/planner/plan_manage/package.xml b/src/planner/plan_manage/package.xml
+index c3a742f..286d3de 100755
+--- a/src/planner/plan_manage/package.xml
++++ b/src/planner/plan_manage/package.xml
+@@ -19,8 +19,8 @@
+   <depend>path_searching</depend>
+   <depend>bspline_opt</depend>
+   <depend>traj_utils</depend>
+-  <depend>Eigen3</depend>
+-  <depend>PCL</depend>
++  <depend>eigen</depend>
++  <depend>libpcl-all-dev</depend>
+   <depend>pcl_conversions</depend>
+   <depend>cv_bridge</depend>
+ 
+diff --git a/src/planner/plan_manage/src/ego_replan_fsm.cpp b/src/planner/plan_manage/src/ego_replan_fsm.cpp
+index 78d5eee..f0b40b9 100755
+--- a/src/planner/plan_manage/src/ego_replan_fsm.cpp
++++ b/src/planner/plan_manage/src/ego_replan_fsm.cpp
+@@ -115,7 +115,7 @@ namespace ego_planner
+     if (target_type_ == TARGET_TYPE::MANUAL_TARGET)
+     {
+       waypoint_sub_ = node_->create_subscription<geometry_msgs::msg::PoseStamped>(
+-          "/move_base_simple/goal",
++          "/goal_pose",
+           1,
+           [this](const std::shared_ptr<const geometry_msgs::msg::PoseStamped> &msg)
+           {
+diff --git a/src/planner/rosmsg_tcp_bridge/package.xml b/src/planner/rosmsg_tcp_bridge/package.xml
+index c117576..a7992db 100755
+--- a/src/planner/rosmsg_tcp_bridge/package.xml
++++ b/src/planner/rosmsg_tcp_bridge/package.xml
+@@ -15,8 +15,8 @@
+   <depend>geometry_msgs</depend>
+   <depend>nav_msgs</depend>
+   <depend>traj_utils</depend>
+-  <depend>Boost</depend>
+-  <depend>Eigen3</depend>
++  <depend>boost</depend>
++  <depend>eigen</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/planner/traj_utils/package.xml b/src/planner/traj_utils/package.xml
+index 54dc121..b8e025b 100755
+--- a/src/planner/traj_utils/package.xml
++++ b/src/planner/traj_utils/package.xml
+@@ -15,8 +15,8 @@
+   <depend>visualization_msgs</depend>
+   <depend>builtin_interfaces</depend>
+   <depend>rosidl_default_generators</depend>
+-  <depend>PCL</depend>
+-  <depend>Eigen3</depend>
++  <depend>libpcl-all-dev</depend>
++  <depend>eigen</depend>
+ 
+   <member_of_group>rosidl_interface_packages</member_of_group>
+ 
+diff --git a/src/uav_simulator/Utils/multi_map_server/package.xml b/src/uav_simulator/Utils/multi_map_server/package.xml
+index 4201973..c7bec87 100755
+--- a/src/uav_simulator/Utils/multi_map_server/package.xml
++++ b/src/uav_simulator/Utils/multi_map_server/package.xml
+@@ -21,7 +21,7 @@
+   <depend>tf2_geometry_msgs</depend>
+   <depend>quadrotor_msgs</depend>
+   <depend>laser_geometry</depend>
+-  <depend>Armadillo</depend>
++  <depend>armadillo</depend>
+ 
+   <member_of_group>rosidl_interface_packages</member_of_group>
+ 
+diff --git a/src/uav_simulator/Utils/odom_visualization/package.xml b/src/uav_simulator/Utils/odom_visualization/package.xml
+index 392600f..84098c0 100755
+--- a/src/uav_simulator/Utils/odom_visualization/package.xml
++++ b/src/uav_simulator/Utils/odom_visualization/package.xml
+@@ -14,10 +14,10 @@
+   <depend>nav_msgs</depend>
+   <depend>visualization_msgs</depend>
+   <depend>quadrotor_msgs</depend>
+-  <depend>tf</depend>
++  <depend>tf2</depend>
+   <depend>tf2_ros</depend>
+   <depend>pose_utils</depend>
+-  <depend>Armadillo</depend>
++  <depend>armadillo</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/uav_simulator/Utils/pose_utils/package.xml b/src/uav_simulator/Utils/pose_utils/package.xml
+index 2a72523..b8b59ff 100755
+--- a/src/uav_simulator/Utils/pose_utils/package.xml
++++ b/src/uav_simulator/Utils/pose_utils/package.xml
+@@ -10,7 +10,7 @@
+   <buildtool_depend>ament_cmake</buildtool_depend>
+ 
+   <depend>rclcpp</depend>
+-  <depend>Armadillo</depend>
++  <depend>armadillo</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/uav_simulator/Utils/quadrotor_msgs/package.xml b/src/uav_simulator/Utils/quadrotor_msgs/package.xml
+index 1a8e192..4a058f1 100755
+--- a/src/uav_simulator/Utils/quadrotor_msgs/package.xml
++++ b/src/uav_simulator/Utils/quadrotor_msgs/package.xml
+@@ -15,8 +15,8 @@
+   <depend>nav_msgs</depend>
+   <depend>std_msgs</depend>
+ 
+-  <build_depend>Eigen3</build_depend>
+-  <exec_depend>Eigen3</exec_depend>
++  <build_depend>eigen</build_depend>
++  <exec_depend>eigen</exec_depend>
+ 
+   <member_of_group>rosidl_interface_packages</member_of_group>
+ 
+diff --git a/src/uav_simulator/Utils/uav_utils/package.xml b/src/uav_simulator/Utils/uav_utils/package.xml
+index cbce619..f274615 100755
+--- a/src/uav_simulator/Utils/uav_utils/package.xml
++++ b/src/uav_simulator/Utils/uav_utils/package.xml
+@@ -14,7 +14,7 @@
+   <depend>nav_msgs</depend>
+   <depend>geometry_msgs</depend>
+   <depend>cmake_utils</depend>
+-  <depend>Eigen3</depend>
++  <depend>eigen</depend>
+   <depend>ament_cmake_gtest</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+diff --git a/src/uav_simulator/fake_drone/package.xml b/src/uav_simulator/fake_drone/package.xml
+index a0cec08..69070c9 100755
+--- a/src/uav_simulator/fake_drone/package.xml
++++ b/src/uav_simulator/fake_drone/package.xml
+@@ -11,7 +11,7 @@
+ 
+   <depend>rclcpp</depend>
+   <depend>nav_msgs</depend>
+-  <depend>Eigen3</depend>
++  <depend>eigen</depend>
+   <depend>quadrotor_msgs</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+diff --git a/src/uav_simulator/local_sensing/package.xml b/src/uav_simulator/local_sensing/package.xml
+index 118e72d..94299f3 100755
+--- a/src/uav_simulator/local_sensing/package.xml
++++ b/src/uav_simulator/local_sensing/package.xml
+@@ -17,12 +17,11 @@
+   <depend>geometry_msgs</depend>
+   <depend>nav_msgs</depend>
+   <depend>quadrotor_msgs</depend>
+-  <depend>Eigen3</depend>
+-  <depend>OpenCV</depend>
+-  <depend>Boost</depend>
++  <depend>eigen</depend>
++  <depend>libopencv-dev</depend>
++  <depend>boost</depend>
+   <depend>ament_cmake</depend>
+ 
+-  <exec_depend>dynamic_reconfigure</exec_depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/uav_simulator/local_sensing/src/pcl_render_node.cpp b/src/uav_simulator/local_sensing/src/pcl_render_node.cpp
+index 1678a79..78e9646 100755
+--- a/src/uav_simulator/local_sensing/src/pcl_render_node.cpp
++++ b/src/uav_simulator/local_sensing/src/pcl_render_node.cpp
+@@ -34,7 +34,7 @@
+ #include "opencv2/highgui/highgui.hpp"
+ #include <opencv2/opencv.hpp>
+ #include <opencv2/core/eigen.hpp>
+-#include <cv_bridge/cv_bridge.h>
++#include <cv_bridge/cv_bridge.hpp>
+ 
+ // 自定义头文件
+ #include "depth_render.cuh"
+diff --git a/src/uav_simulator/map_generator/package.xml b/src/uav_simulator/map_generator/package.xml
+index b322f8b..6815008 100755
+--- a/src/uav_simulator/map_generator/package.xml
++++ b/src/uav_simulator/map_generator/package.xml
+@@ -14,8 +14,8 @@
+   <depend>nav_msgs</depend>
+   <depend>geometry_msgs</depend>
+   <depend>pcl_conversions</depend>
+-  <depend>PCL</depend>
+-  <depend>Eigen3</depend>
++  <depend>libpcl-all-dev</depend>
++  <depend>eigen</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/uav_simulator/mockamap/package.xml b/src/uav_simulator/mockamap/package.xml
+index 5082e7b..67db6fb 100755
+--- a/src/uav_simulator/mockamap/package.xml
++++ b/src/uav_simulator/mockamap/package.xml
+@@ -12,11 +12,11 @@
+   <depend>rclcpp</depend>
+   <depend>pcl_ros</depend>
+   <depend>pcl_conversions</depend>
+-  <depend>PCL</depend>
++  <depend>libpcl-all-dev</depend>
+   <depend>nav_msgs</depend>
+   <depend>sensor_msgs</depend>
+   <depend>visualization_msgs</depend>
+-  <depend>Boost</depend>
++  <depend>boost</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/uav_simulator/so3_control/package.xml b/src/uav_simulator/so3_control/package.xml
+index 5b40e12..f232074 100755
+--- a/src/uav_simulator/so3_control/package.xml
++++ b/src/uav_simulator/so3_control/package.xml
+@@ -17,7 +17,7 @@
+   <depend>tf2_geometry_msgs</depend>
+   <depend>rclcpp_components</depend>
+   <depend>cmake_utils</depend>
+-  <depend>Eigen3</depend>
++  <depend>eigen</depend>
+ 
+   <test_depend>ament_lint_auto</test_depend>
+   <test_depend>ament_lint_common</test_depend>
+diff --git a/src/uav_simulator/so3_quadrotor_simulator/package.xml b/src/uav_simulator/so3_quadrotor_simulator/package.xml
+index aa54ab0..baaa2d9 100755
+--- a/src/uav_simulator/so3_quadrotor_simulator/package.xml
++++ b/src/uav_simulator/so3_quadrotor_simulator/package.xml
+@@ -12,7 +12,7 @@
+   <depend>rclcpp</depend>
+   <depend>nav_msgs</depend>
+   <depend>sensor_msgs</depend>
+-  <depend>Eigen3</depend>
++  <depend>eigen</depend>
+   <depend>quadrotor_msgs</depend>
+   <depend>uav_utils</depend>
+ 
