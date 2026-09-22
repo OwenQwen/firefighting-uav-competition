@@ -90,12 +90,15 @@ index c9894c7..47ff269 100755
  
    <test_depend>ament_lint_auto</test_depend>
 diff --git a/src/planner/plan_manage/launch/advanced_param.launch.py b/src/planner/plan_manage/launch/advanced_param.launch.py
-index 3f68e46..db554bc 100755
+index 3f68e46..d8d7ecc 100755
 --- a/src/planner/plan_manage/launch/advanced_param.launch.py
 +++ b/src/planner/plan_manage/launch/advanced_param.launch.py
-@@ -147,7 +147,7 @@ def generate_launch_description():
+@@ -145,9 +145,9 @@ def generate_launch_description():
+             {'grid_map/local_update_range_x': 5.5},
+             {'grid_map/local_update_range_y': 5.5},
              {'grid_map/local_update_range_z': 4.5},
-             {'grid_map/obstacles_inflation': 0.099},
+-            {'grid_map/obstacles_inflation': 0.099},
++            {'grid_map/obstacles_inflation': 0.40},
              {'grid_map/local_map_margin': 10},
 -            {'grid_map/ground_height': -0.01},
 +            {'grid_map/ground_height': -0.5},
