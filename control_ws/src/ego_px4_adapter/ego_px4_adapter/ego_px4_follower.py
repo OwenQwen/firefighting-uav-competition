@@ -54,6 +54,26 @@ class EgoPx4Follower(Node):
             2.0
         )
 
+        self.declare_parameter(
+            'takeoff_height',
+            0.5
+        )
+
+        self.declare_parameter(
+            'takeoff_tolerance',
+            0.08
+        )
+
+        self.declare_parameter(
+            'takeoff_stable_time',
+            1.0
+        )
+
+        self.declare_parameter(
+            'offboard_arm_timeout',
+            5.0
+        )
+
         self.ego_cmd_topic = self.get_parameter(
             'ego_cmd_topic'
         ).value
@@ -68,6 +88,22 @@ class EgoPx4Follower(Node):
 
         self.prestream_time = float(
             self.get_parameter('prestream_time').value
+        )
+
+        self.takeoff_height = float(
+            self.get_parameter('takeoff_height').value
+        )
+
+        self.takeoff_tolerance = float(
+            self.get_parameter('takeoff_tolerance').value
+        )
+
+        self.takeoff_stable_time = float(
+            self.get_parameter('takeoff_stable_time').value
+        )
+
+        self.offboard_arm_timeout = float(
+            self.get_parameter('offboard_arm_timeout').value
         )
 
         # =========================
@@ -169,6 +205,17 @@ class EgoPx4Follower(Node):
 
         self.last_target = None
 
+        # Latched PX4 position used when EGO command stream is lost.
+        self.failsafe_hold_target = None
+
+        self.offboard_arm_start = None
+        self.takeoff_target = None
+        self.takeoff_reached_since = None
+
+        # trajectory_id which existed before takeoff completed.
+        # WAIT_EGO will ignore it and wait for a NEW trajectory.
+        self.wait_trajectory_id = None
+
         # PX4 requires continuous offboard messages.
         # 50 Hz is conservative and well above the required minimum.
         self.timer = self.create_timer(
@@ -221,6 +268,26 @@ class EgoPx4Follower(Node):
             and self.local_pos.v_xy_valid
             and self.local_pos.v_z_valid
             and not self.local_pos.dead_reckoning
+        )
+
+    def px4_armed(self):
+
+        if self.vehicle_status is None:
+            return False
+
+        return (
+            self.vehicle_status.arming_state
+            == VehicleStatus.ARMING_STATE_ARMED
+        )
+
+    def px4_offboard(self):
+
+        if self.vehicle_status is None:
+            return False
+
+        return (
+            self.vehicle_status.nav_state
+            == VehicleStatus.NAVIGATION_STATE_OFFBOARD
         )
 
     def ego_cmd_is_fresh(self):
@@ -406,6 +473,14 @@ class EgoPx4Follower(Node):
             0.0,
         )
 
+    def disarm(self):
+
+        self.publish_vehicle_command(
+            VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM,
+            0.0,
+            0.0,
+        )
+
     def land(self):
 
         self.publish_vehicle_command(
@@ -437,6 +512,24 @@ class EgoPx4Follower(Node):
             )
             return response
 
+        if self.vehicle_status is None:
+            response.success = False
+            response.message = 'No PX4 VehicleStatus received.'
+            return response
+
+        if getattr(self.vehicle_status, 'failsafe', False):
+            response.success = False
+            response.message = 'PX4 failsafe is active.'
+            return response
+
+        if (
+            hasattr(self.vehicle_status, 'pre_flight_checks_pass')
+            and not self.vehicle_status.pre_flight_checks_pass
+        ):
+            response.success = False
+            response.message = 'PX4 preflight checks have not passed.'
+            return response
+
         p = self.odom.pose.pose.position
 
         self.world_home = (
@@ -452,6 +545,8 @@ class EgoPx4Follower(Node):
         )
 
         self.prestream_start = self.get_clock().now()
+
+        self.failsafe_hold_target = None
 
         self.state = 'PRESTREAM'
 
@@ -527,6 +622,8 @@ class EgoPx4Follower(Node):
 
         if self.state == 'PRESTREAM':
 
+            # Keep sending the current position while PX4 receives
+            # the required Offboard setpoint stream.
             pn, pe, pd = self.px4_home
 
             self.publish_setpoint(
@@ -543,21 +640,258 @@ class EgoPx4Follower(Node):
             if elapsed >= self.prestream_time:
 
                 self.get_logger().info(
-                    'PRESTREAM complete.'
-                )
-
-                self.get_logger().info(
-                    'Requesting OFFBOARD + ARM.'
+                    'PRESTREAM complete -> requesting OFFBOARD + ARM.'
                 )
 
                 self.enter_offboard()
                 self.arm()
 
-                self.state = 'FOLLOW'
+                self.offboard_arm_start = self.get_clock().now()
+                self.state = 'WAIT_OFFBOARD_ARM'
 
                 self.get_logger().info(
-                    'State = FOLLOW'
+                    'State = WAIT_OFFBOARD_ARM'
                 )
+
+            return
+
+        # --------------------------------------------------------
+        # WAIT_OFFBOARD_ARM
+        #
+        # Do not assume that command transmission means success.
+        # VehicleStatus must explicitly confirm both states.
+        # --------------------------------------------------------
+
+        if self.state == 'WAIT_OFFBOARD_ARM':
+
+            pn, pe, pd = self.px4_home
+
+            self.publish_setpoint(
+                pn,
+                pe,
+                pd,
+            )
+
+            if self.px4_armed() and self.px4_offboard():
+
+                pn0, pe0, pd0 = self.px4_home
+
+                self.takeoff_target = (
+                    pn0,
+                    pe0,
+                    pd0 - self.takeoff_height,
+                )
+
+                self.takeoff_reached_since = None
+
+                self.state = 'TAKEOFF'
+
+                self.get_logger().info(
+                    'PX4 confirmed ARMED + OFFBOARD.'
+                )
+
+                self.get_logger().info(
+                    f'State = TAKEOFF, height = '
+                    f'{self.takeoff_height:.2f} m'
+                )
+
+                return
+
+            elapsed = (
+                self.get_clock().now()
+                - self.offboard_arm_start
+            ).nanoseconds * 1e-9
+
+            if elapsed > self.offboard_arm_timeout:
+
+                self.get_logger().error(
+                    'OFFBOARD/ARM confirmation timeout.'
+                )
+
+                if self.px4_armed():
+                    self.disarm()
+
+                self.state = 'IDLE'
+                return
+
+            return
+
+        # --------------------------------------------------------
+        # TAKEOFF
+        # --------------------------------------------------------
+
+        if self.state == 'TAKEOFF':
+
+            if not self.px4_position_valid():
+
+                self.get_logger().error(
+                    'PX4 local position invalid during TAKEOFF.'
+                )
+
+                self.land()
+                self.state = 'LANDING'
+                return
+
+            if (
+                self.vehicle_status is not None
+                and self.vehicle_status.failsafe
+            ):
+
+                self.get_logger().error(
+                    'PX4 failsafe during TAKEOFF.'
+                )
+
+                self.land()
+                self.state = 'LANDING'
+                return
+
+            pn, pe, pd = self.takeoff_target
+
+            self.publish_setpoint(
+                pn,
+                pe,
+                pd,
+            )
+
+            z_error = abs(
+                float(self.local_pos.z) - pd
+            )
+
+            xy_error = math.hypot(
+                float(self.local_pos.x) - pn,
+                float(self.local_pos.y) - pe,
+            )
+
+            reached = (
+                z_error <= self.takeoff_tolerance
+                and xy_error <= 0.15
+            )
+
+            if reached:
+
+                if self.takeoff_reached_since is None:
+                    self.takeoff_reached_since = (
+                        self.get_clock().now()
+                    )
+
+                stable_elapsed = (
+                    self.get_clock().now()
+                    - self.takeoff_reached_since
+                ).nanoseconds * 1e-9
+
+                if stable_elapsed >= self.takeoff_stable_time:
+
+                    if self.ego_cmd is not None:
+                        self.wait_trajectory_id = getattr(
+                            self.ego_cmd,
+                            'trajectory_id',
+                            None,
+                        )
+                    else:
+                        self.wait_trajectory_id = None
+
+                    self.state = 'WAIT_EGO'
+
+                    self.get_logger().info(
+                        'TAKEOFF complete and stable.'
+                    )
+
+                    self.get_logger().info(
+                        'State = WAIT_EGO'
+                    )
+
+                    self.get_logger().info(
+                        'Now set a NEW goal in RViz.'
+                    )
+
+                    self.get_logger().info(
+                        f'Ignoring old trajectory_id = '
+                        f'{self.wait_trajectory_id}'
+                    )
+
+                    return
+
+            else:
+                self.takeoff_reached_since = None
+
+            return
+
+        # --------------------------------------------------------
+        # WAIT_EGO
+        #
+        # Hold takeoff position until a NEW trajectory_id appears.
+        # This prevents an old ground-level trajectory from being
+        # followed immediately after takeoff.
+        # --------------------------------------------------------
+
+        if self.state == 'WAIT_EGO':
+
+            if not self.px4_position_valid():
+
+                self.get_logger().error(
+                    'PX4 local position invalid in WAIT_EGO.'
+                )
+
+                self.land()
+                self.state = 'LANDING'
+                return
+
+            pn, pe, pd = self.takeoff_target
+
+            self.publish_setpoint(
+                pn,
+                pe,
+                pd,
+            )
+
+            if self.ego_cmd_is_fresh():
+
+                trajectory_id = getattr(
+                    self.ego_cmd,
+                    'trajectory_id',
+                    None,
+                )
+
+                is_new_trajectory = (
+                    self.wait_trajectory_id is None
+                    or trajectory_id != self.wait_trajectory_id
+                )
+
+                if is_new_trajectory:
+
+                    # Reject obviously ground-level trajectories.
+                    commanded_up = (
+                        float(self.ego_cmd.position.z)
+                        - self.world_home[2]
+                    )
+
+                    if commanded_up < 0.25:
+
+                        self.get_logger().error(
+                            'New EGO trajectory is below safe '
+                            f'height: {commanded_up:.3f} m. '
+                            'Holding takeoff position.'
+                        )
+
+                        # Mark it as consumed so the warning is not
+                        # printed continuously at 50 Hz.
+                        self.wait_trajectory_id = trajectory_id
+                        return
+
+                    self.failsafe_hold_target = None
+
+                    self.state = 'FOLLOW'
+
+                    self.get_logger().info(
+                        f'New EGO trajectory_id = '
+                        f'{trajectory_id}'
+                    )
+
+                    self.get_logger().info(
+                        'State = FOLLOW'
+                    )
+
+                    return
 
             return
 
@@ -578,7 +912,53 @@ class EgoPx4Follower(Node):
                 self.state = 'LANDING'
                 return
 
+            if (
+                self.vehicle_status is not None
+                and self.vehicle_status.failsafe
+            ):
+
+                self.get_logger().error(
+                    'PX4 failsafe active. Requesting LAND.'
+                )
+
+                self.land()
+                self.state = 'LANDING'
+                return
+
             if self.ego_cmd_is_fresh():
+
+                # Prevent EGO from commanding an unsafe
+                # ground-level trajectory.
+                commanded_up = (
+                    float(self.ego_cmd.position.z)
+                    - self.world_home[2]
+                )
+
+                if commanded_up < 0.25:
+
+                    if self.failsafe_hold_target is None:
+
+                        self.failsafe_hold_target = (
+                            float(self.local_pos.x),
+                            float(self.local_pos.y),
+                            float(self.local_pos.z),
+                        )
+
+                        self.get_logger().error(
+                            'EGO command below 0.25 m -> HOLD.'
+                        )
+
+                    pn, pe, pd = self.failsafe_hold_target
+
+                    self.publish_setpoint(
+                        pn,
+                        pe,
+                        pd,
+                    )
+
+                    return
+
+                self.failsafe_hold_target = None
 
                 (
                     pn, pe, pd,
@@ -600,26 +980,28 @@ class EgoPx4Follower(Node):
                     ad,
                 )
 
-            else:
-		# If EGO has finished publishing the trajectory,
-    		# hold the final commanded target.
-    		if self.last_target is not None:
+                return
 
-        	    pn, pe, pd = self.last_target
+            # PositionCommand stream lost.
+            if self.failsafe_hold_target is None:
 
-    		else：
+                self.failsafe_hold_target = (
+                    float(self.local_pos.x),
+                    float(self.local_pos.y),
+                    float(self.local_pos.z),
+                )
 
-        	    # No EGO trajectory has ever been received:
-        	    # simply hold the current aircraft position.
-        	    pn = float(self.local_pos.x)
-        	    pe = float(self.local_pos.y)
-        	    pd = float(self.local_pos.z)
+                self.get_logger().warn(
+                    'EGO command timeout -> HOLD current PX4 position.'
+                )
 
-    		self.publish_setpoint(
-        	    pn,
-        	    pe,
-        	    pd,
-    		)
+            pn, pe, pd = self.failsafe_hold_target
+
+            self.publish_setpoint(
+                pn,
+                pe,
+                pd,
+            )
 
 
 def main(args=None):
