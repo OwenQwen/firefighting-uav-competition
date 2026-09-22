@@ -28,6 +28,7 @@ setup(
 	    'px4_hover_test = ego_px4_adapter.hover_test:main',
 	    'preset_mission = ego_px4_adapter.preset_mission:main',
 	    'local_mission = ego_px4_adapter.local_mission:main',
+	    'ego_px4_follower = ego_px4_adapter.ego_px4_follower:main',
         ],
     },
 )
