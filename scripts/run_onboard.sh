@@ -90,8 +90,8 @@ sleep 1
 echo "[2/3] Starting Livox Mid360..."
 
 ros2 launch \
-    livox_ros_driver2 \
-    msg_MID360_launch.py \
+    firefighting_bringup \
+    livox_mid360.launch.py \
     > "$LOG_DIR/livox_mid360.log" 2>&1 &
 
 LIVOX_PID=$!
