@@ -1,0 +1,36 @@
+ego_px4_follower:
+  ros__parameters:
+
+    # =========================
+    # EGO / world input
+    # =========================
+    ego_cmd_topic: /drone_0_planning/pos_cmd
+
+    # FAST-LIO / relay should provide this unified odometry interface.
+    world_odom_topic: /drone_0_visual_slam/odom
+
+    # =========================
+    # Safety / timing
+    # =========================
+    cmd_timeout: 0.5
+    prestream_time: 2.0
+
+    # =========================
+    # Takeoff
+    # =========================
+    takeoff_height: 0.5
+    takeoff_tolerance: 0.08
+    takeoff_stable_time: 1.0
+
+    # =========================
+    # PX4
+    # =========================
+    offboard_arm_timeout: 5.0
+
+    takeoff_xy_tolerance: 0.15
+
+    vehicle_local_position_topic: /fmu/out/vehicle_local_position
+    vehicle_status_topic: /fmu/out/vehicle_status_v1
+    offboard_control_mode_topic: /fmu/in/offboard_control_mode
+    trajectory_setpoint_topic: /fmu/in/trajectory_setpoint
+    vehicle_command_topic: /fmu/in/vehicle_command

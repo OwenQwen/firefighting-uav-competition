@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<package format="3">
+
+  <name>firefighting_bringup</name>
+  <version>1.0.0</version>
+
+  <description>
+    Bringup package for the firefighting UAV autonomy stack.
+  </description>
+
+  <maintainer email="owen@todo.todo">owen</maintainer>
+
+  <license>TODO</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <exec_depend>fire_sim_bridge</exec_depend>
+  <exec_depend>ego_planner</exec_depend>
+  <exec_depend>ego_px4_adapter</exec_depend>
+  <exec_depend>fast_lio</exec_depend>
+  <exec_depend>lio_px4_bridge</exec_depend>
+  <exec_depend>ego_odom_relay</exec_depend>
+  <exec_depend>ego_cloud_relay</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+
+</package>

@@ -65,6 +65,11 @@ class EgoPx4Follower(Node):
         )
 
         self.declare_parameter(
+            'takeoff_xy_tolerance',
+            0.15
+        )
+
+        self.declare_parameter(
             'takeoff_stable_time',
             1.0
         )
@@ -72,6 +77,31 @@ class EgoPx4Follower(Node):
         self.declare_parameter(
             'offboard_arm_timeout',
             5.0
+        )
+
+        self.declare_parameter(
+            'vehicle_local_position_topic',
+            '/fmu/out/vehicle_local_position'
+        )
+
+        self.declare_parameter(
+            'vehicle_status_topic',
+            '/fmu/out/vehicle_status_v1'
+        )
+
+        self.declare_parameter(
+            'offboard_control_mode_topic',
+            '/fmu/in/offboard_control_mode'
+        )
+
+        self.declare_parameter(
+            'trajectory_setpoint_topic',
+            '/fmu/in/trajectory_setpoint'
+        )
+
+        self.declare_parameter(
+            'vehicle_command_topic',
+            '/fmu/in/vehicle_command'
         )
 
         self.ego_cmd_topic = self.get_parameter(
@@ -98,6 +128,10 @@ class EgoPx4Follower(Node):
             self.get_parameter('takeoff_tolerance').value
         )
 
+        self.takeoff_xy_tolerance = float(
+            self.get_parameter('takeoff_xy_tolerance').value
+        )
+
         self.takeoff_stable_time = float(
             self.get_parameter('takeoff_stable_time').value
         )
@@ -105,6 +139,26 @@ class EgoPx4Follower(Node):
         self.offboard_arm_timeout = float(
             self.get_parameter('offboard_arm_timeout').value
         )
+
+        self.vehicle_local_position_topic = self.get_parameter(
+            'vehicle_local_position_topic'
+        ).value
+
+        self.vehicle_status_topic = self.get_parameter(
+            'vehicle_status_topic'
+        ).value
+
+        self.offboard_control_mode_topic = self.get_parameter(
+            'offboard_control_mode_topic'
+        ).value
+
+        self.trajectory_setpoint_topic = self.get_parameter(
+            'trajectory_setpoint_topic'
+        ).value
+
+        self.vehicle_command_topic = self.get_parameter(
+            'vehicle_command_topic'
+        ).value
 
         # =========================
         # PX4 QoS
@@ -135,14 +189,14 @@ class EgoPx4Follower(Node):
 
         self.create_subscription(
             VehicleLocalPosition,
-            '/fmu/out/vehicle_local_position',
+            self.vehicle_local_position_topic,
             self.local_position_callback,
             px4_qos,
         )
 
         self.create_subscription(
             VehicleStatus,
-            '/fmu/out/vehicle_status_v1',
+            self.vehicle_status_topic,
             self.vehicle_status_callback,
             px4_qos,
         )
@@ -152,19 +206,19 @@ class EgoPx4Follower(Node):
         # =========================
         self.offboard_pub = self.create_publisher(
             OffboardControlMode,
-            '/fmu/in/offboard_control_mode',
+            self.offboard_control_mode_topic,
             10,
         )
 
         self.setpoint_pub = self.create_publisher(
             TrajectorySetpoint,
-            '/fmu/in/trajectory_setpoint',
+            self.trajectory_setpoint_topic,
             10,
         )
 
         self.command_pub = self.create_publisher(
             VehicleCommand,
-            '/fmu/in/vehicle_command',
+            self.vehicle_command_topic,
             10,
         )
 
@@ -502,7 +556,9 @@ class EgoPx4Follower(Node):
 
         if self.odom is None:
             response.success = False
-            response.message = 'No /sim/odom received.'
+            response.message = (
+                f'No odometry received on {self.world_odom_topic}.'
+            )
             return response
 
         if not self.px4_position_valid():
@@ -764,7 +820,7 @@ class EgoPx4Follower(Node):
 
             reached = (
                 z_error <= self.takeoff_tolerance
-                and xy_error <= 0.15
+                and xy_error <= self.takeoff_xy_tolerance
             )
 
             if reached:
