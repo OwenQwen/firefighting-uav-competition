@@ -132,6 +132,54 @@ else
 fi
 
 # ------------------------------------------------------------
+# Micro XRCE-DDS Agent
+#
+# PX4/ROS2 compatibility:
+#   Humble -> v2.4.2
+#   Jazzy  -> v2.4.3
+# ------------------------------------------------------------
+
+if [[ "$ROS_DISTRO" == "humble" ]]; then
+    XRCE_TAG="v2.4.2"
+else
+    XRCE_TAG="v2.4.3"
+fi
+
+XRCE_SRC="$BASE/Micro-XRCE-DDS-Agent"
+
+echo "[INFO] Installing MicroXRCEAgent $XRCE_TAG..."
+
+if [[ ! -d "$XRCE_SRC/.git" ]]; then
+    git clone \
+        --branch "$XRCE_TAG" \
+        --depth 1 \
+        https://github.com/eProsima/Micro-XRCE-DDS-Agent.git \
+        "$XRCE_SRC"
+else
+    git -C "$XRCE_SRC" fetch --tags
+    git -C "$XRCE_SRC" checkout "$XRCE_TAG"
+fi
+
+cmake \
+    -S "$XRCE_SRC" \
+    -B "$XRCE_SRC/build" \
+    -DCMAKE_BUILD_TYPE=Release
+
+cmake --build \
+    "$XRCE_SRC/build" \
+    -j"$(nproc)"
+
+sudo cmake --install "$XRCE_SRC/build"
+sudo ldconfig
+
+if ! command -v MicroXRCEAgent >/dev/null 2>&1; then
+    echo "[ERROR] MicroXRCEAgent installation failed."
+    exit 1
+fi
+
+echo "[INFO] MicroXRCEAgent ready."
+
+# ------------------------------------------------------------
 # ROS dependencies
 # ------------------------------------------------------------
 
