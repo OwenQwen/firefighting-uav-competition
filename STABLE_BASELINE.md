@@ -1,6 +1,6 @@
 # Firefighting UAV Competition - Stable Backup Baseline
 
-Status: PRIVATE competition backup
+Status: Historical competition snapshot. See [README.md](README.md) for current setup and operation.
 
 Validated capabilities:
 - One-command simulation startup
