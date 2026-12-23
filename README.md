@@ -2,7 +2,7 @@
 
 在 Gazebo Harmonic 的消防场地中，使用 ROS 2 Jazzy 和 PX4 SITL 控制搭载模拟 Mid360 的四旋翼。本文演示 **预览航线 → 起飞 → 按点巡航 → 返回起点 → 自动降落**。任务由 [local_mission](control_ws/src/ego_px4_adapter/ego_px4_adapter/local_mission.py) 执行，固定航点模式没有主动避障。
 
-> 仅用于隔离的 SITL 仿真。启动任务会自动请求 Offboard 和解锁。请断开实机及其他 PX4 实例，不要同时运行多个控制节点。仓库缺少场地模型，首次部署请先看下方的资源检查。
+> 仅用于隔离的 SITL 仿真。启动任务会自动请求 Offboard 和解锁。请断开实机及其他 PX4 实例，不要同时运行多个控制节点。仓库已包含场地运行资源，首次部署请先检查模型路径。
 
 已有完整环境可直接跳到 [启动与预览](#启动与预览)。历史验证范围见 [基线记录](STABLE_BASELINE.md)。
 
@@ -23,14 +23,17 @@ rosdep update
 
 ### 场地资源检查
 
-[世界文件](gazebo_models/fire_rescue_arena_demo.sdf) 引用 `model://fire_rescue_arena`。仓库提供世界文件、`x500_mid360` 和 `x450_base`。请将有权使用的场地模型完整目录放在 `~/firefighting_uav/gazebo_models/fire_rescue_arena/`，保留网格和材质的相对路径。
+[世界文件](gazebo_models/fire_rescue_arena_demo.sdf) 引用 `model://fire_rescue_arena`。仓库内的 [场地模型](gazebo_models/fire_rescue_arena/model.sdf) 使用 OBJ 和 MTL 呈现网格与材质，另用 11 个简化碰撞体处理物理接触。场地中心为原点，地面为 Z=0，范围 4 m × 4 m。启动文件会设置资源路径，单独检查场景时可运行以下命令。
 
 ```bash
-cd ~/firefighting_uav
-ls gazebo_models/fire_rescue_arena/{model.config,model.sdf,meshes}
+cd ~/firefighting_uav/gazebo_models
+export GZ_SIM_RESOURCE_PATH="$PWD${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
+ls fire_rescue_arena/{model.config,model.sdf,meshes/arena_visual.obj,meshes/arena_visual.mtl}
+gz sdf -k fire_rescue_arena_demo.sdf
+gz sim -r fire_rescue_arena_demo.sdf
 ```
 
-缺少资源时可以先构建软件包。请等到 Gazebo 能完整显示地面和障碍物后再执行航线。
+确认地面、围网、隔板和标志物可见后关闭独立场景，避免与后续 launch 重复。若只看到空世界，检查资源路径是否指向 `gazebo_models` 这一层。
 
 ### PX4 与通信
 
