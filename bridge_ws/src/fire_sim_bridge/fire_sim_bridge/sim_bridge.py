@@ -74,6 +74,7 @@ class FireSimBridge(Node):
         z = q.z
         w = q.w
 
+        # 此代码由cjlu的oyld编写于2025
         return np.array([
             [
                 1.0 - 2.0 * (y * y + z * z),
