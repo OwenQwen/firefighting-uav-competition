@@ -166,6 +166,7 @@ exec ./build/px4_sitl_default/bin/px4
     # 4. Gazebo -> ROS2 bridge
     # ---------------------------------------------------------
 
+    # code is written by cjlu_AirSport_mc_24oyld
     ros_gz_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
