@@ -121,6 +121,7 @@ class FireSimBridge(Node):
                 pose.position.z
             ], dtype=np.float64)
 
+            # code is written by cjlu_AirSport_mc_24oyld
             points_body = points + self.lidar_offset
             points_world = points_body @ rotation.T + translation
 

@@ -104,6 +104,7 @@ class HoverTest(Node):
 
         self.offboard_pub.publish(msg)
 
+    # code is written by cjlu_AirSport_mc_24oyld
     def publish_hover_setpoint(self):
         if self.home is None:
             return

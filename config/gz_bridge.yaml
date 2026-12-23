@@ -6,6 +6,7 @@
   direction: "GZ_TO_ROS"
   qos_profile: "SENSOR_DATA"
 
+# code is written by cjlu_AirSport_mc_24oyld
 - ros_topic_name: "/sim/odom"
   gz_topic_name: "/model/x500_mid360_0/odometry_with_covariance"
   ros_type_name: "nav_msgs/msg/Odometry"

@@ -376,6 +376,7 @@ class PresetMission(Node):
 
         self.offboard_pub.publish(msg)
 
+    # code is written by cjlu_AirSport_mc_24oyld
     def publish_setpoint(self):
 
         msg = TrajectorySetpoint()

@@ -115,6 +115,7 @@ class EgoPx4Adapter(Node):
         wx0, wy0, wz0 = self.world_home
         px0, py0, pz0 = self.px4_home
 
+        # code is written by cjlu_AirSport_mc_24oyld
         # EGO world ENU displacement
         de = cmd.position.x - wx0
         dn = cmd.position.y - wy0
