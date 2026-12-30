@@ -1,5 +1,6 @@
 import os
 import shutil
+from shlex import quote
 
 from launch import LaunchDescription
 from launch.actions import (
@@ -20,9 +21,7 @@ from ament_index_python.packages import get_package_share_directory
 
 def generate_launch_description():
 
-    home = os.path.expanduser('~')
-
-    project_dir = os.path.join(home, 'firefighting_uav')
+    project_dir = os.environ.get('FIRE_UAV_ROOT', os.path.expanduser('~/firefighting_uav'))
 
     px4_dir = os.path.join(
         project_dir,
@@ -83,7 +82,7 @@ def generate_launch_description():
 
     declare_adapter = DeclareLaunchArgument(
         'adapter',
-        default_value='true',
+        default_value='false',
         description='Launch EGO-PX4 adapter'
     )
 
@@ -116,16 +115,16 @@ def generate_launch_description():
     # ---------------------------------------------------------
 
     gazebo_shell = f'''
-source "{gz_env}"
-export GZ_SIM_RESOURCE_PATH="{gazebo_models}:${{GZ_SIM_RESOURCE_PATH:-}}"
+source {quote(gz_env)}
+export GZ_SIM_RESOURCE_PATH={quote(gazebo_models)}":${{GZ_SIM_RESOURCE_PATH:-}}"
 
-exec gz sim -r -v 3 "{world_file}"
+exec gz sim -r -v 3 {quote(world_file)}
 '''
 
     gazebo = ExecuteProcess(
         cmd=[
             'bash',
-            '-lc',
+            '-ec',
             gazebo_shell
         ],
         output='screen',
@@ -137,9 +136,9 @@ exec gz sim -r -v 3 "{world_file}"
     # ---------------------------------------------------------
 
     px4_shell = f'''
-source "{gz_env}"
+source {quote(gz_env)}
 
-export GZ_SIM_RESOURCE_PATH="{gazebo_models}:${{GZ_SIM_RESOURCE_PATH:-}}"
+export GZ_SIM_RESOURCE_PATH={quote(gazebo_models)}":${{GZ_SIM_RESOURCE_PATH:-}}"
 
 export PX4_GZ_STANDALONE=1
 export PX4_GZ_WORLD=fire_rescue_demo
@@ -147,7 +146,7 @@ export PX4_SYS_AUTOSTART=4001
 export PX4_SIM_MODEL=gz_x500_mid360
 export PX4_GZ_MODEL_POSE="-1.4,1.3,0.15,0,0,0"
 
-cd "{px4_dir}"
+cd {quote(px4_dir)}
 
 exec ./build/px4_sitl_default/bin/px4
 '''
@@ -155,7 +154,7 @@ exec ./build/px4_sitl_default/bin/px4
     px4 = ExecuteProcess(
         cmd=[
             'bash',
-            '-lc',
+            '-ec',
             px4_shell
         ],
         output='screen',

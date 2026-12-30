@@ -8,17 +8,31 @@
 
 ## 首次部署
 
-以 Ubuntu 24.04、已安装 ROS 2 Jazzy Desktop 和 Gazebo Harmonic 的 Bash 环境为例。[启动文件](control_ws/src/fire_sim_bringup/launch/fire_sim_bringup.launch.py) 和脚本固定读取 `~/firefighting_uav`。下面的克隆步骤用于新目录，已有工作区请先核对版本和路径，保留原有配置。
+推荐 Ubuntu 24.04 桌面版和干净的 Bash 终端。已安装 Git 即可开始，退出 Conda 和其他 ROS 工作区。克隆目录可以自选，路径中不要含空格。
 
 ```bash
-git clone -b develop https://github.com/OwenQwen/firefighting-uav-competition.git ~/firefighting_uav
-cd ~/firefighting_uav
-sudo apt update
-sudo apt install git python3-colcon-common-extensions python3-rosdep python3-yaml \
-  ros-jazzy-ros-gz ros-jazzy-sensor-msgs-py libpcl-dev libeigen3-dev
-source /opt/ros/jazzy/setup.bash
-# 仅在尚未初始化 rosdep 的主机上运行 sudo rosdep init
-rosdep update
+git clone https://github.com/OwenQwen/firefighting-uav-competition.git
+cd firefighting-uav-competition
+bash scripts/setup.sh --dry-run
+bash scripts/setup.sh
+source scripts/env.sh
+```
+
+安装过程不启动飞行。脚本使用 sudo 配置 ROS 和 OSRF 软件源，安装系统包，通过 rosdep 解析 ROS 依赖，按 `ros2_ws → ego_ws → bridge_ws → control_ws` 顺序构建，再编译 PX4 SITL 和 Agent。下载中断可重试，内存紧张时使用 `UAV_JOBS=1 bash scripts/setup.sh`。仅编译 ROS 及 EGO 时用 `bash scripts/setup.sh --core`，此时不含 Gazebo 桥、PX4 和 Agent。
+
+| Ubuntu | ROS 2 | Gazebo Harmonic 桥 | EGO 处理 |
+| --- | --- | --- | --- |
+| 24.04 | Jazzy | `ros-jazzy-ros-gz` | 原项目基线，应用完整补丁 |
+| 22.04 | Humble | `ros-humble-ros-gzharmonic` | 保留原有 `cv_bridge.h`，其余补丁照常应用，待完整 SITL 回归 |
+
+Humble 的 Fortress 桥和 Harmonic 桥[存在包冲突](https://gazebosim.org/docs/harmonic/ros_installation/)。脚本遇到冲突时退出，建议使用干净系统。其他 Ubuntu 版本暂不自动安装。不同发行版请使用独立克隆。
+
+[ROS 清单](dependencies.repos) 和 [仿真清单](simulation.repos) 固定了四个上游仓库的提交。脚本会检查已有源码的地址、提交和 [EGO 补丁](patches/ego_planner_jazzy_changes.patch) 状态，不会重置已有工作。系统包与 Python 包仍随上游更新。`.uav/` 存储本地 Agent 和 PX4 Python 环境，`scripts/env.sh` 负责设置 `FIRE_UAV_ROOT` 和各工作区路径，不修改 `.bashrc`。
+
+```bash
+ros2 pkg prefix ego_planner
+ros2 pkg executables ego_px4_adapter
+command -v MicroXRCEAgent
 ```
 
 ### 场地资源检查
@@ -26,7 +40,7 @@ rosdep update
 [世界文件](gazebo_models/fire_rescue_arena_demo.sdf) 引用 `model://fire_rescue_arena`。仓库内的 [场地模型](gazebo_models/fire_rescue_arena/model.sdf) 使用 OBJ 和 MTL 呈现网格与材质，另用 11 个简化碰撞体处理物理接触。场地中心为原点，地面为 Z=0，范围 4 m × 4 m。启动文件会设置资源路径，单独检查场景时可运行以下命令。
 
 ```bash
-cd ~/firefighting_uav/gazebo_models
+cd "$FIRE_UAV_ROOT/gazebo_models"
 export GZ_SIM_RESOURCE_PATH="$PWD${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
 ls fire_rescue_arena/{model.config,model.sdf,meshes/arena_visual.obj,meshes/arena_visual.mtl}
 gz sdf -k fire_rescue_arena_demo.sdf
@@ -35,79 +49,9 @@ gz sim -r fire_rescue_arena_demo.sdf
 
 确认地面、围网、隔板和标志物可见后关闭独立场景，避免与后续 launch 重复。若只看到空世界，检查资源路径是否指向 `gazebo_models` 这一层。
 
-### PX4 与通信
-
-以下提交对应本项目的本地仿真环境。PX4 工具链初次安装后，按安装脚本提示重新登录或重启。
-
-```bash
-cd ~/firefighting_uav
-git clone https://github.com/PX4/PX4-Autopilot.git px4/PX4-Autopilot
-cd px4/PX4-Autopilot
-git checkout 6ea3539157ca358c70a515878b77077af7d4611d
-git submodule update --init --recursive
-bash Tools/setup/ubuntu.sh --no-nuttx
-```
-
-```bash
-source /opt/ros/jazzy/setup.bash
-cd ~/firefighting_uav/px4/PX4-Autopilot
-make px4_sitl_default
-test -x build/px4_sitl_default/bin/px4 && test -f build/px4_sitl_default/rootfs/gz_env.sh && echo "PX4 build OK"
-command -v MicroXRCEAgent || command -v micro-xrce-dds-agent
-```
-
-若最后一行没有输出，安装 Agent 2.x。启动文件将自行占用 UDP 8888，不用另开 Agent。
-
-```bash
-cd ~/firefighting_uav
-git clone -b v2.4.3 https://github.com/eProsima/Micro-XRCE-DDS-Agent.git agent
-cmake -S agent -B agent/build
-cmake --build agent/build -j4
-sudo cmake --install agent/build
-sudo ldconfig
-MicroXRCEAgent --help
-```
-
-### 构建 ROS 工作区
-
-即使关闭控制适配器，启动文件仍会查找 EGO。先在指定版本上应用 [Jazzy 补丁](patches/ego_planner_jazzy_changes.patch)，然后依次加载各工作区。补丁只应用一次。
-
-```bash
-source /opt/ros/jazzy/setup.bash
-cd ~/firefighting_uav
-git clone https://github.com/PX4/px4_msgs.git ros2_ws/src/px4_msgs
-git -C ros2_ws/src/px4_msgs checkout 392e831c1f659429ca83902e66820d7094591410
-git clone -b ros2_version https://github.com/ZJU-FAST-Lab/ego-planner-swarm.git ego_ws/src/ego-planner-swarm
-ego=ego_ws/src/ego-planner-swarm
-git -C "$ego" checkout 23a8d5a191711dd65633df689bd00f55d4dea8f9
-patch_file="$PWD/patches/ego_planner_jazzy_changes.patch"
-git -C "$ego" apply --check "$patch_file" && git -C "$ego" apply "$patch_file"
-rosdep install --from-paths ros2_ws/src ego_ws/src bridge_ws/src control_ws/src --ignore-src -r -y
-```
-
-检查并处理 rosdep 报出的缺失依赖，再构建。
-
-```bash
-for ws in ros2_ws ego_ws bridge_ws control_ws; do
-  cd "$HOME/firefighting_uav/$ws" || break
-  colcon build --symlink-install --parallel-workers 2 || break
-  source install/setup.bash
-done
-ros2 pkg prefix ego_planner
-ros2 pkg executables ego_px4_adapter
-```
-
 ## 启动与预览
 
-每个新终端先加载以下环境。若使用现有工作区，确认这些路径与实际安装目录一致。
-
-```bash
-source /opt/ros/jazzy/setup.bash
-cd ~/firefighting_uav
-for ws in ros2_ws ego_ws bridge_ws control_ws; do
-  source "$HOME/firefighting_uav/$ws/install/setup.bash"
-done
-```
+每个新终端先回到仓库根目录执行 `source scripts/env.sh`。若希望自动补齐缺少的构建，可以用 `bash scripts/firereset.sh` 代替终端 A 的启动命令。它会检查已有进程，发现冲突就退出，不会强制结束其他任务。
 
 **终端 A** 启动仿真。明确设置 `adapter:=false`，让固定航点节点独占控制输出。各组件分批启动，等待场地、飞机和 RViz 加载。
 
@@ -121,7 +65,7 @@ ros2 launch fire_sim_bringup fire_sim_bringup.launch.py adapter:=false
 ros2 run ego_px4_adapter local_mission
 ```
 
-**终端 C** 检查数据。确认脚本输出 `RESULT: READY`，终端 B 也已进入 `READY`。脚本显示的 `heading_good` 未纳入最终判定，请单独检查。
+**终端 C** 检查数据。确认脚本输出 `RESULT: READY`，终端 B 也已进入 `READY`。航向不可用或收不到状态时，检查脚本会拒绝报告就绪。它只检查部分遥测字段，不能代替对发布者、任务配置和仿真隔离的检查。
 
 ```bash
 ./scripts/firecheck.sh
@@ -168,4 +112,4 @@ ros2 service call /fire_mission/abort std_srvs/srv/Trigger '{}'
 - **找不到模型**时核对场地目录层级和 `model.config` 引用的 SDF，检查 Gazebo 终端的 URI 报错。
 - **一直 WAIT_HOME** 时分别检查 `/sim/odom`、`/fmu/out/vehicle_local_position` 和 `/fmu/out/vehicle_status_v1`。前者依赖 [Gazebo 桥](config/gz_bridge.yaml)，后两者依赖 Agent 和匹配的 px4_msgs。不要跳过预检。
 - **看不到预览**时确认运行的是 `local_mission`，检查 `world` 坐标系与里程计。另一个入口 `preset_mission` 使用独立航线。
-- **残留进程**优先在原终端关闭。[firereset.sh](scripts/firereset.sh) 会按名称批量终止 PX4、Agent、Gazebo、RViz 等进程并重启仿真，可能影响其他项目，且未显式清理 `local_mission`。只在独占仿真环境中、手动关闭任务节点后使用。
+- **残留进程**　先确认已落地并解除武装，再回到启动进程的终端按 Ctrl+C，确认 UDP 8888 和 PX4 实例已释放。

@@ -27,9 +27,8 @@ class LocalMission(Node):
 
         super().__init__('local_mission')
 
-        self.mission_file = os.path.expanduser(
-            '~/firefighting_uav/config/mission.yaml'
-        )
+        root = os.environ.get('FIRE_UAV_ROOT', os.path.expanduser('~/firefighting_uav'))
+        self.mission_file = os.path.join(root, 'config', 'mission.yaml')
 
         self.waypoints = []
 

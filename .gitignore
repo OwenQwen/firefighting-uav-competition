@@ -27,3 +27,11 @@ venv/
 *.pem
 credentials*
 token*
+
+# Ubuntu bootstrap state
+/.uav/
+/px4/
+/agent/
+/agent.partial.*/
+/ros2_ws/
+/ego_ws/

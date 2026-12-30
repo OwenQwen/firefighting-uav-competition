@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-source /opt/ros/jazzy/setup.bash
-source "$HOME/firefighting_uav/control_ws/install/setup.bash"
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh" || exit 2
 
 echo "========================================"
 echo " FIRE UAV READY CHECK"
@@ -22,6 +21,11 @@ VS=$(timeout 4 ros2 topic echo \
     /fmu/out/vehicle_status_v1 \
     --qos-reliability best_effort \
     --once 2>/dev/null)
+
+if [ -z "$VS" ]; then
+    echo "RESULT: NOT READY (no vehicle_status_v1)"
+    exit 1
+fi
 
 get_lp()
 {
@@ -64,6 +68,7 @@ if \
     [ "$VXY" = "true" ] && \
     [ "$VZ" = "true" ] && \
     [ "$DR" = "false" ] && \
+    [ "$HDG" = "true" ] && \
     [ "$PREFLIGHT" = "true" ] && \
     [ "$FAILSAFE" = "false" ]; then
 
