@@ -15,6 +15,12 @@
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>fire_sim_bridge</exec_depend>
+  <exec_depend>ego_planner</exec_depend>
+  <exec_depend>ego_px4_adapter</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>
